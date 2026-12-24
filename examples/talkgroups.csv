@@ -1,0 +1,6 @@
+tgid,name,group,mode,priority
+1001,Sheriff Dispatch,Sheriff,D,1
+1002,Sheriff Tac,Sheriff,D,
+2001,Fire Dispatch,Fire,D,1
+2002,Fire Ground,Fire,D,
+3001,Narcotics,Sheriff,DE,

@@ -1,0 +1,14 @@
+[Unit]
+Description=OP25 Web Scanner: P25 decoder, receiver %i
+After=network-online.target sdrplay.service
+Wants=network-online.target
+
+[Service]
+User=@USER@
+WorkingDirectory=@APP_DIR@
+ExecStart=@APP_DIR@/start-op25.sh --site %i
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

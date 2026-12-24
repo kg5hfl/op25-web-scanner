@@ -1,0 +1,14 @@
+[Unit]
+Description=OP25 Web Scanner: web page and sound
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=@USER@
+WorkingDirectory=@APP_DIR@
+ExecStart=@APP_DIR@/start-web.sh
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1216">
+<link rel="manifest" href="/static/manifest.json">
+<link rel="icon" href="/static/icon.svg">
+<title>OP25 Scanner</title>
+<style>
+  :root {
+    --bg: #0f1216; --panel: #171b21; --line: #262c35; --text: #e6e9ee; --dim: #8b94a3;
+    --accent: #38c172; --warn: #f2b33d; --bad: #e5534b; --hold: #4aa3ff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  main { max-width: 560px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
+
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header h1 { font-size: 15px; margin: 0; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+  .sig { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--dim);
+    margin: -6px 0 12px; }
+  #sig { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  #sig .site { display: inline-flex; align-items: center; gap: 6px; margin-right: 6px; }
+  .bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+  .bars i { width: 4px; background: #3a4150; border-radius: 1px; }
+  .bars i:nth-child(1) { height: 25%; } .bars i:nth-child(2) { height: 50%; }
+  .bars i:nth-child(3) { height: 75%; } .bars i:nth-child(4) { height: 100%; }
+  .bars.s1 i:nth-child(-n+1) { background: #e5534b; }
+  .bars.s2 i:nth-child(-n+2) { background: #d4a72c; }
+  .bars.s3 i:nth-child(-n+3) { background: #57ab5a; }
+  .bars.s4 i:nth-child(-n+4) { background: #57ab5a; }
+  .conn { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--dim); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); }
+  .dot.ok { background: var(--accent); } .dot.mid { background: var(--warn); }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .now .sys { font-size: 13px; color: var(--dim); min-height: 18px; }
+  .now .tag { font-size: 30px; font-weight: 700; margin: 6px 0 2px; min-height: 42px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .now.idle .tag { color: var(--dim); font-weight: 500; }
+  .now.active { border-color: var(--accent); }
+  .meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .meta div { font-size: 12px; color: var(--dim); }
+  .meta b { display: block; font-size: 16px; color: var(--text); font-weight: 600;
+    font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badges { display: flex; gap: 6px; margin-top: 10px; min-height: 22px; }
+  .badge { font-size: 11px; font-weight: 700; letter-spacing: .06em; padding: 3px 8px; border-radius: 6px; }
+  .badge.hold { background: var(--hold); color: #001833; }
+  .badge.enc { background: var(--bad); color: #fff; }
+  .badge.live { background: var(--accent); color: #002a12; }
+
+  .meter { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 12px; }
+  .meter i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 80ms linear; }
+
+  button { font: inherit; color: var(--text); background: #222832; border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 8px; font-weight: 600; cursor: pointer; }
+  button:active { transform: scale(.97); }
+  button:disabled { opacity: .4; }
+  .listen { width: 100%; font-size: 18px; padding: 18px; background: var(--accent); color: #002a12; border: 0; }
+  .listen.on { background: #2a3039; color: var(--text); }
+  .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  #holdBtn.on { background: var(--hold); color: #001833; border-color: var(--hold); }
+  #lockBtn { color: #ff9c96; }
+
+  .row { display: flex; align-items: center; gap: 12px; }
+  .row label { font-size: 13px; color: var(--dim); min-width: 56px; }
+  input[type=range] { flex: 1; accent-color: var(--accent); }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; background: #222832; border-radius: 10px; padding: 3px; flex: 1; }
+  .seg button { border: 0; background: transparent; padding: 8px; font-size: 13px; font-weight: 600; color: var(--dim); border-radius: 8px; }
+  .seg button.sel { background: var(--panel); color: var(--text); }
+  .hint { font-size: 12px; color: var(--dim); margin: 8px 0 0; }
+
+  .tgform { display: flex; gap: 8px; margin-top: 12px; }
+  .tgform input { flex: 1; min-width: 0; font: inherit; color: var(--text); background: #222832;
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .tgform button { padding: 10px 14px; }
+
+  .groups { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { padding: 10px 14px; border-radius: 999px; font-size: 14px; font-weight: 600;
+    background: #222832; color: var(--dim); border: 1px solid var(--line); }
+  .chip small { font-weight: 500; opacity: .7; margin-left: 4px; }
+  .chip.sel { background: var(--accent); color: #002a12; border-color: var(--accent); }
+  .chip.all.sel { background: #e6e9ee; color: #0f1216; border-color: #e6e9ee; }
+  .chip.off { opacity: .3; filter: grayscale(1); }
+  .tuner { margin-bottom: 10px; }
+  .tuner select { flex: 1; min-width: 0; font: inherit; color: var(--text); background: #222832;
+    border: 1px solid var(--line); border-radius: 10px; padding: 12px 10px; }
+  .tuner select:disabled { opacity: .5; }
+  #switchBtn { width: 100%; }
+  #switchBtn.ready { background: var(--accent); color: #002a12; border-color: var(--accent); }
+  #sysHint.busy { color: var(--warn); font-size: 14px; }
+  h2 { font-size: 13px; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; margin: 0 0 8px; }
+  ul.log { list-style: none; margin: 0; padding: 0; max-height: 40vh; overflow-y: auto; }
+  ul.log li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: baseline;
+    padding: 9px 2px; border-top: 1px solid var(--line); cursor: pointer; }
+  ul.log li:first-child { border-top: 0; }
+  ul.log .t { font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  ul.log .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  ul.log .g { font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .empty { color: var(--dim); font-size: 14px; }
+
+  .linkbtn { display: block; text-align: center; text-decoration: none; color: var(--text); background: #222832;
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 8px; font-weight: 600; }
+  #sitesView { position: fixed; inset: 0; z-index: 5; background: var(--bg);
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  #sitesView iframe { display: block; width: 100%; height: 100%; border: 0; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: #2a3039; padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0;
+    transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>OP25 Scanner</h1>
+    <div class="conn"><span class="dot" id="dot"></span><span id="connText">Connecting…</span></div>
+  </header>
+  <div class="sig" title="Control-channel messages decoded per second. A clean signal gives about 30-40.">
+    <span id="sig">Signal <span class="bars"><i></i><i></i><i></i><i></i></span><span>—</span></span>
+  </div>
+
+  <section class="card now idle" id="now">
+    <div class="sys" id="sys">&nbsp;</div>
+    <div class="tag" id="tag">Scanning…</div>
+    <div class="meta">
+      <div>Talkgroup<b id="tgid">—</b></div>
+      <div>Source<b id="src">—</b></div>
+      <div>Freq (MHz)<b id="freq">—</b></div>
+    </div>
+    <div class="badges" id="badges"></div>
+    <div class="meter"><i id="lvl"></i></div>
+  </section>
+
+  <button class="listen" id="listenBtn">▶ Start listening</button>
+
+  <section class="controls">
+    <button id="holdBtn">Hold</button>
+    <button id="skipBtn">Skip</button>
+    <button id="lockBtn">Lockout</button>
+  </section>
+
+  <section class="card">
+    <h2>Listen to</h2>
+    <div class="groups" id="groups"></div>
+    <p class="hint" id="groupsHint"></p>
+    <div id="toggles"></div>
+  </section>
+
+  <section class="card" id="sysCard" hidden>
+    <h2>Radio systems</h2>
+    <div id="tuners"></div>
+    <button id="switchBtn" disabled>Switch</button>
+    <p class="hint" id="sysHint" role="status"></p>
+  </section>
+
+  <a class="linkbtn" id="sitesLink" href="/sites">Sites &amp; talkgroups</a>
+
+  <section class="card">
+    <div class="row">
+      <label for="vol">Volume</label>
+      <input type="range" id="vol" min="0" max="4" step="0.05" value="1.5">
+    </div>
+    <div class="row" style="margin-top:12px">
+      <label>Mode</label>
+      <div class="seg">
+        <button id="modeLive" class="sel">Low latency</button>
+        <button id="modeBg">Screen off</button>
+      </div>
+    </div>
+    <p class="hint" id="modeHint"></p>
+    <div class="row" style="margin-top:12px">
+      <label>Voice enhance</label>
+      <div class="seg">
+        <button id="fxOn">On</button>
+        <button id="fxOff">Off</button>
+      </div>
+    </div>
+    <p class="hint">Cuts rumble and hiss, brings out speech, and evens out loud and quiet talkers.</p>
+    <form class="tgform" id="tgForm">
+      <input id="tgInput" inputmode="numeric" pattern="[0-9]*" placeholder="Hold a talkgroup by number">
+      <button type="submit">Hold</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Recent calls</h2>
+    <ul class="log" id="log"><li class="empty">No calls yet</li></ul>
+  </section>
+</main>
+<div id="sitesView" hidden></div>
+<div class="toast" id="toast"></div>
+<audio id="bgAudio" preload="none"></audio>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const RATE = 8000;
+  const APP_VERSION = "__APP_VERSION__";  // filled in by server.py; see the "hello" message
+  let ws, ctx, gainNode, nextTime = 0, listening = false, mode = localStorage.mode || "live";
+  let state = {}, lastTg = null, calls = [], retry = 500;
+  // This tab's id: its WebSocket and its screen-off stream count as one listener on the server.
+  const CID = sessionStorage.cid || (sessionStorage.cid = Math.random().toString(36).slice(2, 12));
+
+  // ---------------------------------------------------------------- websocket
+  function connect() {
+    ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws?cid=" + CID);
+    ws.binaryType = "arraybuffer";
+    ws.onopen = () => { retry = 500; sendAudioPref(); };
+    ws.onclose = () => { setConn("bad", "Disconnected"); setTimeout(connect, retry); retry = Math.min(retry * 2, 8000); };
+    ws.onmessage = ev => {
+      if (typeof ev.data !== "string") { if (listening && mode === "live") playPcm(ev.data); return; }
+      const m = JSON.parse(ev.data);
+      if (m.type === "hello" && m.version !== APP_VERSION && !APP_VERSION.startsWith("__")) {
+        location.reload();  // the app was updated on the server: load the new page
+        return;
+      }
+      if (m.type === "status") render(m);
+      else if (m.type === "groups") renderGroups(m);
+      else if (m.type === "systems") renderSystems(m);
+      else if (m.type === "notice") toast(m.message);
+      else if (m.type === "error") toast("Error: " + m.message);
+    };
+  }
+  const send = obj => ws && ws.readyState === 1 && ws.send(JSON.stringify(obj));
+  let enhance = localStorage.enhance !== "0";  // on unless turned off
+  const sendAudioPref = () => send({ cmd: "audio", on: listening && mode === "live", enhance });
+  function setEnhance(on) {
+    enhance = on; localStorage.enhance = on ? "1" : "0";
+    $("fxOn").classList.toggle("sel", on); $("fxOff").classList.toggle("sel", !on);
+    sendAudioPref();
+    if (listening && mode === "bg") { stopListening(); startListening(); }  // reopen the stream with the new setting
+  }
+
+  // ---------------------------------------------------------------- low-latency audio (WebSocket PCM)
+  function playPcm(buf) {
+    const pcm = new Int16Array(buf), n = pcm.length;
+    if (!n) return;
+    const ab = ctx.createBuffer(1, n, RATE), ch = ab.getChannelData(0);
+    let sum = 0;
+    for (let i = 0; i < n; i++) { const v = pcm[i] / 32768; ch[i] = v; sum += v * v; }
+    meter(Math.sqrt(sum / n));
+    const now = ctx.currentTime;
+    if (nextTime < now + 0.02) nextTime = now + 0.25;   // underrun or new call: small jitter buffer
+    if (nextTime > now + 1.5) return;                   // backlog too big: drop to keep latency low
+    const src = ctx.createBufferSource();
+    src.buffer = ab; src.connect(gainNode); src.start(nextTime);
+    nextTime += ab.duration;
+  }
+
+  // ---------------------------------------------------------------- listen / modes
+  async function startListening() {
+    listening = true;
+    if (mode === "live") {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        // Run Web Audio at OP25's own 8 kHz: the packets then join seamlessly, and the browser resamples
+        // the whole stream once. At the device rate it resampled each ~30 ms packet on its own, and the
+        // packet edges clicked (heard as crackling).
+        try { ctx = new AC({ sampleRate: RATE }); } catch (e) { ctx = new AC(); }
+        gainNode = ctx.createGain();
+        // Limiter: the volume slider goes past 100%, so stop loud voices from clipping.
+        const lim = ctx.createDynamicsCompressor();
+        lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20;
+        lim.attack.value = 0.002; lim.release.value = 0.15;
+        gainNode.connect(lim); lim.connect(ctx.destination);
+      }
+      await ctx.resume();
+      gainNode.gain.value = +$("vol").value;
+      nextTime = 0;
+      try { wakeLock = await navigator.wakeLock?.request("screen"); } catch (e) {}
+    } else {
+      const a = $("bgAudio"), my = ++startToken;
+      a.src = "/stream.wav?enhance=" + (enhance ? 1 : 0) + "&cid=" + CID + "&t=" + Date.now();  // fresh connection = no stale buffer
+      a.volume = Math.min(1, +$("vol").value / 2);
+      updateListenBtn();  // show "Stop" now: the stream can take a moment to start
+      try { await a.play(); }
+      catch (e) {
+        // AbortError = Stop (or a mode change) was tapped while it was still starting: not a failure.
+        if (e.name !== "AbortError" && my === startToken && listening) {
+          toast("Couldn't start audio: " + e.message);
+          listening = false; updateListenBtn();
+        }
+        return;
+      }
+    }
+    sendAudioPref(); updateListenBtn(); updateMediaSession();
+  }
+  let wakeLock, startToken = 0;
+  function stopListening() {
+    listening = false; startToken++;
+    const a = $("bgAudio"); a.pause(); a.removeAttribute("src"); a.load();
+    if (ctx) ctx.suspend();
+    wakeLock?.release?.(); wakeLock = null;
+    meter(0); sendAudioPref(); updateListenBtn();
+  }
+  function setMode(m) {
+    const was = listening;
+    if (was) stopListening();
+    mode = localStorage.mode = m;
+    $("modeLive").classList.toggle("sel", m === "live");
+    $("modeBg").classList.toggle("sel", m === "bg");
+    $("modeHint").textContent = m === "live"
+      ? "About half a second behind the radio. Keeps the screen on while listening."
+      : "Keeps playing with the screen off or the browser in the background. 2–4 seconds behind the radio.";
+    if (was) startListening();
+  }
+  function updateListenBtn() {
+    const b = $("listenBtn");
+    b.textContent = listening ? "■ Stop listening" : "▶ Start listening";
+    b.classList.toggle("on", listening);
+  }
+  $("listenBtn").onclick = () => listening ? stopListening() : startListening();
+  $("modeLive").onclick = () => setMode("live");
+  $("modeBg").onclick = () => setMode("bg");
+  $("fxOn").onclick = () => setEnhance(true);
+  $("fxOff").onclick = () => setEnhance(false);
+  $("vol").oninput = e => {
+    localStorage.vol = e.target.value;
+    if (gainNode) gainNode.gain.value = +e.target.value;
+    $("bgAudio").volume = Math.min(1, +e.target.value / 2);
+  };
+  if (localStorage.vol) $("vol").value = localStorage.vol;
+
+  // ---------------------------------------------------------------- controls
+  $("holdBtn").onclick = () => {
+    const tg = state.hold || state.tgid;
+    if (!tg) return toast("No active talkgroup to hold");
+    send({ cmd: "hold", tgid: state.hold ? 0 : tg });  // OP25: 0 releases an active hold
+    toast(state.hold ? "Releasing hold" : "Holding TG " + tg);
+  };
+  $("skipBtn").onclick = () => { send({ cmd: "skip" }); toast("Skipped"); };
+  $("lockBtn").onclick = () => {
+    if (!state.tgid) return toast("No active talkgroup");
+    if (confirm(`Lock out ${state.tag || "TG " + state.tgid}? It stays silent until the radio restarts or the All talkgroups switch is changed.`)) {
+      send({ cmd: "lockout", tgid: state.tgid }); toast("Locked out TG " + state.tgid);
+    }
+  };
+  $("tgForm").onsubmit = e => {
+    e.preventDefault();
+    const tg = parseInt($("tgInput").value, 10);
+    if (tg > 0) { send({ cmd: "hold", tgid: tg }); toast("Holding TG " + tg); $("tgInput").value = ""; }
+  };
+
+  // ---------------------------------------------------------------- rendering
+  function setConn(level, text) { $("dot").className = "dot " + level; $("connText").textContent = text; }
+  const fmtTime = d => { const h = d.getHours(); return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}${h < 12 ? "a" : "p"}`; };
+  const fmtFreq = f => f ? (f / 1e6).toFixed(4) : "—";
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // Signal = control-channel decode rate (RTL-SDR has no RSSI). Clean ~30-40/s.
+  function sigLevel(rate) {
+    if (rate == null) return [0, "—"];
+    if (rate >= 25) return [4, "Excellent"];
+    if (rate >= 15) return [3, "Good"];
+    if (rate >= 5) return [2, "Fair"];
+    return rate > 0 ? [1, "Weak"] : [0, "No decode"];
+  }
+  const barsHtml = lvl => `<span class="bars${lvl ? " s" + lvl : ""}"><i></i><i></i><i></i><i></i></span>`;
+  // One meter, or one per site (tower/dongle) when op25-mobile runs more than one.
+  function renderSignal(s) {
+    const sites = s.sites || [];
+    if (sites.length > 1) {
+      $("sig").innerHTML = sites.map(x => {
+        const rate = x.connected ? x.cc_rate : null, [lvl, word] = sigLevel(rate);
+        return `<span class="site" title="${esc(word)}">${esc(x.name)} ${barsHtml(lvl)}${rate != null ? rate.toFixed(0) : "—"}</span>`;
+      }).join("") + "<span>msg/s</span>";
+      return;
+    }
+    const rate = s.connected ? s.cc_rate : null;
+    let [lvl, word] = sigLevel(rate);
+    if (rate != null) word += " · " + rate.toFixed(0) + " msg/s";
+    $("sig").innerHTML = "Signal " + barsHtml(lvl) + `<span>${esc(word)}</span>`;
+  }
+
+  function render(s) {
+    // A call outside your "Listen to" groups is being skipped: show nothing for it, as if no call were on.
+    if (s.tgid && s.muted)
+      s = { ...s, tgid: null, tag: "", srcaddr: null, srctag: "", freq: null, encrypted: false, muted: false };
+    state = s;
+    s.connected ? setConn("ok", "Receiver online") : setConn("mid", "Waiting for OP25");
+    renderSignal(s);
+    const active = !!s.tgid && !s.muted;
+    $("now").classList.toggle("active", active);
+    $("sys").textContent = (s.system || (s.nac != null ? "NAC 0x" + Number(s.nac).toString(16).toUpperCase() : " ")) +
+      ((s.sites || []).length > 1 && s.site && s.site !== s.system ? " · " + s.site : "");
+    $("tag").textContent = s.tgid ? (s.tag || "Talkgroup " + s.tgid) : "Scanning…";
+    $("tgid").textContent = s.tgid || "—";
+    $("now").classList.toggle("idle", !s.tgid);
+    $("src").textContent = s.srctag || s.srcaddr || "—";
+    $("freq").textContent = fmtFreq(s.freq);
+    let b = "";
+    if (active) b += '<span class="badge live">ACTIVE</span>';
+    if (s.hold) b += `<span class="badge hold">HOLD ${esc(s.hold)}</span>`;
+    if (s.encrypted) b += '<span class="badge enc">ENCRYPTED</span>';
+    $("badges").innerHTML = b;
+    $("holdBtn").classList.toggle("on", !!s.hold);
+    $("holdBtn").textContent = s.hold ? "Release" : "Hold";
+    $("lockBtn").disabled = $("skipBtn").disabled = !s.connected;
+
+    if (active && s.tgid !== lastTg) logCall(s);
+    lastTg = active ? s.tgid : null;
+    updateMediaSession();
+  }
+
+  let groups = { all: [], on: [] };
+  function renderGroups(g) {
+    groups = g;
+    const on = new Set(g.on), off = new Set(g.off || []);
+    const chip = (name, label, count, sel, cls = "") =>
+      `<button class="chip ${cls} ${sel ? "sel" : ""}" data-g="${esc(name)}"${cls.includes("off") ? " disabled" : ""}>` +
+      `${esc(label)}${count != null ? `<small>${count}</small>` : ""}</button>`;
+    $("groups").innerHTML = chip("", "All", null, on.size === 0, "all") +
+      g.all.map(x => chip(x.name, x.name, x.count, on.has(x.name), off.has(x.name) ? "off" : "")).join("");
+    $("groupsHint").textContent = (on.size === 0
+      ? "Playing all your talkgroups. Tap one or more groups to hear only those."
+      : "Only playing: " + g.on.join(", ") + ". Other calls are skipped.") +
+      (off.size ? ` Greyed out: ${[...off].join(", ")} (the radio isn't on that system right now).` : "");
+  }
+  $("groups").onclick = e => {
+    const b = e.target.closest("button[data-g]");
+    if (!b) return;
+    const name = b.dataset.g;
+    let on = new Set(groups.on);
+    if (!name) on.clear();
+    else on.has(name) ? on.delete(name) : on.add(name);
+    send({ cmd: "groups", on: [...on] });
+  };
+
+  // ---------------------------------------------------------------- radio systems (which system each tuner follows)
+  let systems = null, picks = [];
+  function renderSystems(m) {
+    // Keep a choice that is not applied yet, unless the tuners themselves changed.
+    const cur = m.tuners.map(t => t.current);
+    if (!systems || m.busy || systems.tuners.some((t, i) => t.current !== cur[i])) picks = cur;
+    if (systems && systems.busy && !m.busy) toast(m.note ? "Switched, but no signal yet" : "Switched");
+    systems = m;
+    $("toggles").innerHTML = (m.toggles || []).filter(t => t.tuned).map(t =>
+      `<div class="row" style="margin-top:12px"><label>${esc(t.tag)}</label><div class="seg" data-k="${esc(t.key)}">` +
+      `<button data-on="1" class="${t.on ? "sel" : ""}" aria-pressed="${t.on}">On</button>` +
+      `<button data-on="0" class="${t.on ? "" : "sel"}" aria-pressed="${!t.on}">Off</button></div></div>` +
+      `<p class="hint">${esc(t.hint || "")}</p>`).join("");
+    $("sysCard").hidden = false;
+    $("tuners").innerHTML = m.tuners.map((t, i) =>
+      `<div class="row tuner"><label for="tuner${i}">${esc(t.name)}</label><select id="tuner${i}" data-i="${i}">` +
+      t.options.map(o => `<option value="${esc(o.key)}">${esc(o.label)}</option>`).join("") + "</select></div>").join("");
+    drawPicks();
+  }
+  function drawPicks() {
+    systems.tuners.forEach((t, i) => {
+      const sel = $("tuner" + i);
+      sel.value = picks[i]; sel.disabled = systems.busy;
+      // A system the other tuner has can't be picked here too.
+      for (const o of sel.options) {
+        const n = picks.findIndex((p, j) => j !== i && p === o.value);
+        o.disabled = n >= 0;
+        o.textContent = t.options.find(x => x.key === o.value).label + (n >= 0 ? ` (on ${systems.tuners[n].name})` : "");
+      }
+    });
+    const changed = systems.tuners.some((t, i) => t.current !== picks[i]);
+    const b = $("switchBtn");
+    b.disabled = systems.busy || !changed;
+    b.textContent = systems.busy ? "Switching…" : "Switch";
+    b.classList.toggle("ready", changed && !systems.busy);
+    $("sysHint").classList.toggle("busy", systems.busy || !!systems.note);
+    $("sysHint").textContent = systems.busy ? "Switching… back in about 30 seconds."
+      : systems.note || (changed ? "Tap Switch to change over. It goes quiet for about 30 seconds."
+                                 : "Pick a system, then tap Switch. This changes it for everyone listening.");
+  }
+  $("toggles").onclick = e => {
+    const b = e.target.closest("button[data-on]");
+    if (b) send({ cmd: "toggle", key: b.parentNode.dataset.k, on: b.dataset.on === "1" });
+  };
+  $("tuners").onchange = e => { picks[+e.target.dataset.i] = e.target.value; drawPicks(); };
+  $("switchBtn").onclick = () => {
+    if (!ws || ws.readyState !== 1) return toast("Not connected");
+    $("switchBtn").disabled = true;  // the server answers with the new state, which redraws this
+    send({ cmd: "switch", tuners: picks });
+  };
+
+  function logCall(s) {
+    calls.unshift({ t: new Date(), tgid: s.tgid, tag: s.tag || "TG " + s.tgid });
+    calls = calls.slice(0, 50);
+    $("log").innerHTML = calls.map(c =>
+      `<li data-tg="${c.tgid}"><span class="t">${fmtTime(c.t)}</span>` +
+      `<span class="n">${esc(c.tag)}</span><span class="g">${c.tgid}</span></li>`).join("");
+  }
+  $("log").onclick = e => {
+    const li = e.target.closest("li[data-tg]");
+    if (li && confirm("Hold TG " + li.dataset.tg + "?")) send({ cmd: "hold", tgid: +li.dataset.tg });
+  };
+
+  let lvlTimer;
+  function meter(rms) {
+    $("lvl").style.width = Math.min(100, rms * 400) + "%";
+    clearTimeout(lvlTimer); lvlTimer = setTimeout(() => $("lvl").style.width = "0", 300);
+  }
+
+  // Lock-screen / notification controls (most useful in Screen-off mode)
+  function updateMediaSession() {
+    if (!("mediaSession" in navigator) || !listening) return;
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: state.tgid ? (state.tag || "TG " + state.tgid) : "Scanning…",
+      artist: state.tgid ? "TG " + state.tgid : "",
+      album: state.system || "OP25",
+      artwork: [{ src: "/static/icon.svg", sizes: "any", type: "image/svg+xml" }],
+    });
+  }
+  if ("mediaSession" in navigator) {
+    const handlers = { nexttrack: () => send({ cmd: "skip" }), pause: stopListening, stop: stopListening, play: startListening };
+    for (const [k, fn] of Object.entries(handlers)) { try { navigator.mediaSession.setActionHandler(k, fn); } catch (e) {} }
+  }
+
+  // ---------------------------------------------------------------- sites & talkgroups list
+  // Shown on top of this page rather than instead of it, so listening doesn't stop.
+  $("sitesLink").onclick = e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    const f = document.createElement("iframe");
+    f.src = "/sites"; f.title = "Sites and talkgroups";
+    $("sitesView").replaceChildren(f); $("sitesView").hidden = false;
+    document.body.style.overflow = "hidden";
+    history.pushState({ sites: 1 }, "");
+  };
+  window.addEventListener("popstate", () => {
+    $("sitesView").hidden = true; $("sitesView").replaceChildren(); document.body.style.overflow = "";
+  });
+  window.addEventListener("message", e => {
+    if (e.origin === location.origin && e.data === "close-sites" && !$("sitesView").hidden) history.back();
+  });
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+  }
+
+  setMode(mode);
+  $("fxOn").classList.toggle("sel", enhance); $("fxOff").classList.toggle("sel", !enhance);
+  connect();
+})();
+</script>
+</body>
+</html>
