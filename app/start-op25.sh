@@ -83,7 +83,7 @@ stop_rx() {   # close the radio cleanly: an RSPduo's second tuner first, then as
   fi
   curl -s -m 3 -o /dev/null -H 'Content-Type: application/json' \
     -d '[{"command":"quit","arg1":0,"arg2":0}]' "http://127.0.0.1:$OP25_HTTP_PORT/" || true
-  for i in $(seq 10); do kill -0 "$RX" 2>/dev/null || break; sleep 1; done
+  for _ in $(seq 10); do kill -0 "$RX" 2>/dev/null || break; sleep 1; done
   kill -9 "$RX" 2>/dev/null || true
   wait "$RX" 2>/dev/null || true
 }

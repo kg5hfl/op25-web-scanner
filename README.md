@@ -282,6 +282,27 @@ scanner check
 | I want to see the details | `scanner logs` |
 | Asking for help | [Open an issue](https://github.com/kg5hfl/op25-web-scanner/issues) with what `scanner check` and `scanner logs` print. They show your frequencies and home network addresses, so take out anything you'd rather not share |
 
+## Get help from an AI
+
+If you use an AI such as Claude, ChatGPT or Gemini, it can walk you through this. Start a new chat and paste:
+
+```
+Help me with OP25 Web Scanner. Read this first, and follow it:
+https://raw.githubusercontent.com/kg5hfl/op25-web-scanner/main/AGENTS.md
+
+What I want to do:
+```
+
+Finish the last line in your own words, like "install it on an old PC" or "it says the signal is weak". It helps to paste what
+`scanner check` prints.
+
+- **If your AI can't open links:** open [AGENTS.md](AGENTS.md), copy it all, and paste it into the chat.
+- **Good jobs for it:** turning a RadioReference table into a talkgroup file, or explaining an error.
+- **Check its numbers.** An AI can make up frequencies and talkgroups. Use the ones from RadioReference.
+- **Never give it your password.**
+
+To change the code, open this project in an AI coding tool. Many of them read `AGENTS.md` by themselves.
+
 ## All the commands
 
 | Command | What it does |
