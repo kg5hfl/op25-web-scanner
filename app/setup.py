@@ -280,7 +280,8 @@ def build():
         groups = {}
         for r in rows:                      # a group name can only belong to one system
             g = r["group"]
-            if g in used_groups and g not in groups:
+            taken = g in used_groups or any(g == o["name"] for k, o in systems.items() if k != key)
+            if taken and g not in groups:
                 g = clean(f"{g} ({s['name']})", 60)
             groups.setdefault(r["group"], g)
             r["group"] = groups[r["group"]]
@@ -625,7 +626,8 @@ def measure(tuner, extra=0):
             rates.append(0)
         time.sleep(min(2, LISTEN / 5))
     tail = rates[len(rates) // 2:]
-    return (max(tail) if extra else sum(tail) / len(tail)) if tail else 0, err, freq
+    # The best reading, not the average: a call takes the radio off the control channel, and that isn't the setting's fault.
+    return max(tail, default=0), err, freq
 
 
 def verdict(rate):
@@ -703,7 +705,8 @@ def tune():
                 for p in (was + ppm, was - ppm):
                     cfg["ppm"][t] = p
                     rate, err, _ = attempt(f"Correction {p} ppm")
-                    if rate >= best[0] * 0.8 and err is not None:
+                    # Go by the error. The rate only shows that it still hears the site: it also drops during calls.
+                    if rate >= min(5, best[0] / 2) and err is not None:
                         results.append((abs(err), p))
                 cfg["ppm"][t] = min(results)[1]
             print(f"\n   Best: gain {best[3]}, correction {cfg['ppm'][t]} ppm: {best[0]:.0f} messages/s, {verdict(best[0])}. Saved.")

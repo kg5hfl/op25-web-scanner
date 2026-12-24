@@ -102,5 +102,30 @@ class Building(unittest.TestCase):
         self.assertEqual(self.data("tg-county-play.tsv"), "5\n")
 
 
+    def test_group_named_like_another_system(self):
+        self.usb(("0bda", "2838", "1"))
+        self.wizard("County", "1", "770.10625", "", "1", "[City]", "1 A", "done", "1", "n")
+        cfg = S.load()
+        cfg["systems"]["city"] = dict(cfg["systems"]["county"], name="City")
+        S.save(cfg)
+        S.tg_file("city").write_text("tgid,name,group\n2,B,City\n")
+        S.build()
+        choices = self.data("choices.json")
+        self.assertIn("City (County)", choices)
+        self.assertNotIn("City (City)", choices)
+
+    def test_tune_corrects_frequency_during_calls(self):
+        """The right correction is kept even if calls were pulling the message rate down while it was tried."""
+        self.usb(("0bda", "2838", "1"))
+        self.wizard("County", "1", "770.10625", "", "1", "1 A", "done", "1", "n")
+
+        def measure(tuner, extra=0):
+            ppm = S.load()["ppm"][0]
+            return (28 if ppm == 0 else 9), -3800 - 770 * ppm, 770106250
+        with mock.patch.object(S, "measure", measure), mock.patch.object(S, "restart"), mock.patch.object(builtins, "print"):
+            S.tune()
+        self.assertEqual(S.load()["ppm"][0], -5)
+
+
 if __name__ == "__main__":
     unittest.main()

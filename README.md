@@ -312,10 +312,10 @@ VPN to your home, such as WireGuard on your router, or [Tailscale](https://tails
 
 | | |
 |---|---|
-| SDRplay RSPduo on Ubuntu 22.04 | The setup this came from. In daily use, following two systems at once |
-| RTL-SDR Blog V3 and V4 on Ubuntu 22.04 | An earlier version of the same page. In daily use |
+| RTL-SDR Blog V3 and V4 on Debian 13 | Installed, set up and tuned on real systems, with calls coming through on both radios at once |
 | Ubuntu 22.04 and 24.04 | Installer and setup, on test machines without a radio |
-| Debian 12 and 13, Raspberry Pi OS, other SDRplay models | Should work, not tried yet. [Tell us how it went](https://github.com/kg5hfl/op25-web-scanner/issues) |
+| SDRplay RSPduo | The version this came from runs on one every day, on Ubuntu 22.04. This installer hasn't been tried with an SDRplay yet |
+| Debian 12, Raspberry Pi OS, other SDRplay models | Should work, not tried yet. [Tell us how it went](https://github.com/kg5hfl/op25-web-scanner/issues) |
 
 ## For the curious
 
