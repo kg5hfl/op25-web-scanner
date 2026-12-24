@@ -57,7 +57,15 @@ uninstall)
   case "$A" in [yY]*) ;; *) echo "Nothing was changed."; exit;; esac
   sudo systemctl disable -q --now scanner-op25 scanner-web
   sudo systemctl disable -q --now scanner-op25-site@tuner2 2>/dev/null
-  [ -f "$APP/src/op25/build/install_manifest.txt" ] && sudo xargs -d '\n' rm -f < "$APP/src/op25/build/install_manifest.txt"
+  if [ -f "$APP/src/op25/build/install_manifest.txt" ]; then
+    sudo xargs -d '\n' rm -f < "$APP/src/op25/build/install_manifest.txt"
+    # Then the folders that were only OP25's: Python would still find an empty one.
+    mapfile -t dirs < <(xargs -d '\n' dirname < "$APP/src/op25/build/install_manifest.txt" | grep -E '^/usr/local/.*/[^/]*op25[^/]*(/|$)' | sort -ru)
+    for d in "${dirs[@]}"; do
+      sudo rm -rf "$d/__pycache__"
+      while [[ "$d" == /usr/local/*op25* ]] && sudo rmdir "$d" 2>/dev/null; do d=$(dirname "$d"); done
+    done
+  fi
   [ -f "$APP/config/rtl-driver" ] && sudo apt-mark unhold librtlsdr0 librtlsdr-dev rtl-sdr >/dev/null
   sudo rm -f /etc/systemd/system/scanner-op25.service /etc/systemd/system/scanner-op25-site@.service \
     /etc/systemd/system/scanner-web.service /etc/modprobe.d/op25-scanner-rtl.conf
