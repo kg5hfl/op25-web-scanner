@@ -404,10 +404,10 @@ def ask_freqs(trunked, old=None):
     """(control, voice) in MHz."""
     if not trunked:
         while True:
-            m, p = parse_freqs(ask("   Its frequency in MHz, like 155.0850", mhz(old["control"][0]) if old else ""))
+            m, p = parse_freqs(ask("   Its frequency in MHz, like 155.5050", mhz(old["control"][0]) if old else ""))
             if m + p:
                 return (m + p)[:1], []
-            print("   That isn't a frequency. Type it with the decimal point, like 155.0850")
+            print("   That isn't a frequency. Type it with the decimal point, like 155.5050")
     print("   Type the CONTROL channel frequencies in MHz, with spaces between them.")
     print("   On RadioReference they are the ones in red and blue, or marked with a c.")
     print("   Example: 770.10625 770.35625")
