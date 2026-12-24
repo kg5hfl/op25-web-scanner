@@ -85,9 +85,9 @@ class Building(unittest.TestCase):
     def test_everything_and_single_channel(self):
         (TMP / "config").mkdir(); (TMP / "config/radio").write_text("sdrplay\n")
         self.usb(("1df7", "3020", ""))
-        self.wizard("Power Co", "1", "854.8625", "", "3", "y", "Sheriff", "2", "155.085", "n", "y")
+        self.wizard("Power Co", "1", "857.1125", "", "3", "y", "Sheriff", "2", "155.505", "n", "y")
         ch = json.loads(self.data("choices.json"))["systems"]
-        self.assertTrue(ch["power-co"]["play_all"]); self.assertEqual(ch["sheriff"]["conv_freq"], "155085000")
+        self.assertTrue(ch["power-co"]["play_all"]); self.assertEqual(ch["sheriff"]["conv_freq"], "155505000")
         self.assertIn("mode=MA", (TMP / "op25.conf").read_text()); self.assertIn("mode=SL", (TMP / "sites/tuner2.conf").read_text())
         self.assertIn('GAIN_MODE="0"', (TMP / "op25.conf").read_text())
 
